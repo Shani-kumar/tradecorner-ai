@@ -131,6 +131,7 @@ async def init_ai_tables() -> None:
                     """
                 )
         await conn.commit()
+    print(f"[DB] init_ai_tables complete (pgvector={pgvector_enabled})")
 
 
 async def check_db_health() -> dict[str, str | bool]:

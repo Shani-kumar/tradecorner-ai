@@ -207,6 +207,13 @@ async def retrieve_relevant_chunks(
 
     async with db.pool.connection() as conn:
         async with conn.cursor() as cur:
+            # Self-heal if rag_documents was not yet initialized (e.g. fresh/reset DB)
+            await cur.execute("SELECT to_regclass('public.rag_documents') AS tbl;")
+            tbl_row = await cur.fetchone()
+            if not tbl_row or not tbl_row.get("tbl"):
+                await db.init_ai_tables()
+                if store_id is None:
+                    await sync_platform_knowledge()
             if db.pgvector_enabled and query_vec:
                 vec_literal = _format_vector_literal(query_vec)
                 await cur.execute(
