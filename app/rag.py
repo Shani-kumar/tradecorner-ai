@@ -7,6 +7,16 @@ _STOPWORDS = {"what", "the", "and", "how", "does", "are", "for", "can", "you", "
 
 PLATFORM_DOCS = [
     {
+        "source_id": "store_creation",
+        "title": "How to Create & Launch a TradeCorner Store",
+        "content": (
+            "Anyone can create and launch an online store on TradeCorner in under 2 minutes: "
+            "Click 'Create Your Store Free' on tradecorner.in, sign in or register, enter your store name, "
+            "URL slug, and brand color, and start on the 14-Day Free Trial (₹0/month, up to 50 products). "
+            "Your storefront goes live immediately with an Admin Portal to add products, connect Razorpay, and manage orders."
+        ),
+    },
+    {
         "source_id": "plans",
         "title": "TradeCorner Pricing Plans & Limits",
         "content": (
@@ -212,8 +222,15 @@ async def retrieve_relevant_chunks(
             tbl_row = await cur.fetchone()
             if not tbl_row or not tbl_row.get("tbl"):
                 await db.init_ai_tables()
+
+            # Auto-sync once if this tenant/platform has 0 indexed chunks yet
+            await cur.execute("SELECT COUNT(*) AS cnt FROM rag_documents WHERE store_id = %s;", (store_key,))
+            cnt_row = await cur.fetchone()
+            if not cnt_row or (cnt_row.get("cnt") or 0) == 0:
                 if store_id is None:
                     await sync_platform_knowledge()
+                else:
+                    await sync_store_knowledge(store_id)
             if db.pgvector_enabled and query_vec:
                 vec_literal = _format_vector_literal(query_vec)
                 await cur.execute(
